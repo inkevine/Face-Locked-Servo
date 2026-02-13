@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vision Dashboard | Team 09</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --bg:#060b1a;
+    --panel:#0f1b33;
+    --neon:#00f5ff;
+    --green:#00ff9d;
+    --red:#ff4d6d;
+    --blue:#3b82f6;
+    --text:#e2e8f0;
+    --muted:#64748b;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Inter',sans-serif;
+    background:linear-gradient(135deg,#020617,#0f172a);
+    color:var(--text);
+    height:100vh;
+    display:flex;
+}
+
+/* Sidebar */
+.sidebar{
+    width:220px;
+    background:#030712;
+    padding:2rem 1rem;
+    border-right:1px solid rgba(255,255,255,0.05);
+}
+
+.logo{
+    font-family:'Orbitron',sans-serif;
+    font-size:1rem;
+    letter-spacing:2px;
+    color:var(--neon);
+    margin-bottom:2rem;
+}
+
+.sidebar small{
+    color:var(--muted);
+}
+
+/* Main Area */
+.main{
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:2rem;
+}
+
+.dashboard{
+    background:var(--panel);
+    width:100%;
+    max-width:700px;
+    padding:3rem;
+    border-radius:20px;
+    box-shadow:0 0 60px rgba(0,245,255,0.08);
+    position:relative;
+}
+
+/* Connection */
+.connection{
+    position:absolute;
+    top:20px;
+    right:20px;
+    font-size:0.8rem;
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:var(--muted);
+}
+
+.dot.active{
+    background:var(--green);
+    box-shadow:0 0 10px var(--green);
+}
+
+/* Status */
+.status-area{
+    text-align:center;
+    margin-bottom:3rem;
+}
+
+#status{
+    font-family:'Orbitron',sans-serif;
+    font-size:3rem;
+    margin-bottom:0.5rem;
+    letter-spacing:2px;
+}
+
+.status-MOVE_LEFT{ color:var(--blue); }
+.status-MOVE_RIGHT{ color:var(--blue); }
+.status-CENTERED{ color:var(--green); }
+.status-NO_FACE{ color:var(--red); }
+.status-Waiting{ color:var(--muted); }
+
+/* Confidence Circle */
+.circle-wrapper{
+    display:flex;
+    justify-content:center;
+    margin-bottom:2rem;
+}
+
+.circle{
+    width:140px;
+    height:140px;
+    border-radius:50%;
+    border:6px solid rgba(255,255,255,0.05);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:'Orbitron',sans-serif;
+    font-size:1.2rem;
+    position:relative;
+}
+
+.circle::before{
+    content:'';
+    position:absolute;
+    inset:-6px;
+    border-radius:50%;
+    border:6px solid var(--neon);
+    opacity:0.1;
+}
+
+/* Timestamp */
+.timestamp{
+    text-align:center;
+    font-size:0.9rem;
+    color:var(--muted);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <div class="logo">TEAM 09</div>
+    <small>Distributed Control<br>Vision Node</small>
+</div>
+
+<div class="main">
+    <div class="dashboard">
+
+        <div class="connection">
+            <div id="conn-indicator" class="dot"></div>
+            <span id="conn-text">DISCONNECTED</span>
+        </div>
+
+        <div class="status-area">
+            <div id="status">Waiting...</div>
+            <small style="color:var(--muted);">REAL-TIME TRACKING</small>
+        </div>
+
+        <div class="circle-wrapper">
+            <div class="circle">
+                <span id="confidence">0%</span>
+            </div>
+        </div>
+
+        <div class="timestamp">
+            Last Ping: <span id="timestamp">-</span>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const statusEl = document.getElementById("status");
+const confidenceEl = document.getElementById("confidence");
+const timestampEl = document.getElementById("timestamp");
+const connIndicator = document.getElementById("conn-indicator");
+const connText = document.getElementById("conn-text");
+
+function connect() {
+    const ws = new WebSocket("ws://" + window.location.hostname + ":9010");
+
+    ws.onopen = () => {
+        connIndicator.classList.add("active");
+        connText.innerText = "LIVE";
+    };
+
+    ws.onclose = () => {
+        connIndicator.classList.remove("active");
+        connText.innerText = "DISCONNECTED";
+        setTimeout(connect, 2000);
+    };
+
+    ws.onmessage = (event) => {
+        try {
+            const data = JSON.parse(event.data);
+
+            statusEl.innerText = data.status.replace("_", " ");
+            statusEl.className = "status-" + data.status;
+
+            confidenceEl.innerText = (data.confidence * 100).toFixed(1) + "%";
+
+            const date = new Date(data.timestamp * 1000);
+            timestampEl.innerText = date.toLocaleTimeString([], { hour12: false });
+
+        } catch (e) {
+            console.error("Error parsing message", e);
+        }
+    };
+}
+
+connect();
+</script>
+
+</body>
+</html>
